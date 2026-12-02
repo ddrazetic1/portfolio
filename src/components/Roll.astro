@@ -1,0 +1,16 @@
+---
+/**
+ * Link or button text that rolls letter by letter on hover: each letter slides up
+ * and a copy of it rolls in from below. Styles live in global.css (.roll).
+ * Screen readers get the plain text; the split letters are hidden from them.
+ */
+interface Props {
+  text: string;
+}
+
+const { text } = Astro.props;
+let n = 0;
+const words = text.split(' ').map((word) => [...word].map((ch) => ({ ch, i: n++ })));
+---
+
+<span class="visually-hidden">{text}</span><span class="roll" aria-hidden="true">{words.map((word, w) => <>{w > 0 ? ' ' : ''}<span class="roll-word">{word.map(({ ch, i }) => <span class="roll-ch" style={`--i:${i}`}><span>{ch}</span></span>)}</span></>)}</span>

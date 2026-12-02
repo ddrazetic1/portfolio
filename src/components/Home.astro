@@ -1,0 +1,1309 @@
+---
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import Base from '../layouts/Base.astro';
+import Receipt from './Receipt.astro';
+import Roll from './Roll.astro';
+import { copy, person, type Lang } from '../data/site';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = copy[lang];
+const publicFile = (path: string) => existsSync(join(process.cwd(), 'public', path));
+
+// The CV button and the receipt tear-off only show once the PDF is dropped into public/cv/.
+const cvFile = `/cv/danijel-drazetic-cv-${lang}.pdf`;
+const hasCv = publicFile(cvFile);
+
+const host = (url: string) => new URL(url).host.replace(/^www\./, '');
+const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+// Skill filter: one key per tool, so "PHP 8.5" matches "PHP" and
+// "Magento 2 / Adobe Commerce" matches "Magento 2".
+const skillKey = (raw: string) =>
+  raw
+    .toLowerCase()
+    .replace(/\s*\/.*$/, '')
+    .replace(/\s+\d+(\.\d+)+$/, '')
+    .replace(/^rest apis?$/, 'rest api')
+    .trim();
+
+const toProject = (p: (typeof t.work.projects)[number]) => {
+  const s = slug(p.name);
+  const tags = [...p.stack.split(', '), ...(p.tags ?? [])].map(skillKey);
+  // A screenshot shows once public/shots/<slug>-640.webp exists.
+  const shot = publicFile(`/shots/${s}-640.webp`) ? s : undefined;
+  return { ...p, id: `p-${s}`, tags, shot };
+};
+
+// Client work, then personal projects: same layout, one section each.
+const groups = [
+  { id: 'work', heading: t.work.heading, intro: t.work.intro, projects: t.work.projects.map(toProject) },
+  { id: 'personal', heading: t.personal.heading, intro: t.personal.intro, projects: t.personal.projects.map(toProject) },
+];
+const projects = groups.flatMap((g) => g.projects);
+
+const usage = new Map<string, { id: string; name: string }[]>();
+for (const p of projects) {
+  for (const tag of p.tags) {
+    if (!usage.has(tag)) usage.set(tag, []);
+    usage.get(tag)!.push({ id: p.id, name: p.name });
+  }
+}
+const skillData = {
+  usedIn: t.skills.usedIn,
+  clear: t.skills.clear,
+  map: Object.fromEntries(usage),
+};
+---
+
+<Base lang={lang}>
+  <header class="top wrap">
+    <a class="mark" href={lang === 'en' ? '/' : '/hr/'}><Roll text={person.name} /></a>
+    <nav aria-label={lang === 'en' ? 'Main' : 'Glavna navigacija'}>
+      <ul>
+        <li><a href="#work"><Roll text={t.nav.work} /></a></li>
+        <li><a href="#experience"><Roll text={t.nav.experience} /></a></li>
+        <li><a href="#about"><Roll text={t.nav.about} /></a></li>
+        <li><a href="#contact"><Roll text={t.nav.contact} /></a></li>
+        <li class="keep">
+          <a class="lang box" href={t.nav.switchHref} hreflang={lang === 'en' ? 'hr' : 'en'} lang={lang === 'en' ? 'hr' : 'en'}>
+            <span aria-hidden="true"><Roll text={t.nav.switchTo} /></span>
+            <span class="visually-hidden">{t.nav.switchLabel}</span>
+          </a>
+        </li>
+        <li class="keep theme-item">
+          <button class="theme box" type="button" aria-pressed="false" data-theme-toggle>
+            <span class="visually-hidden">{t.nav.theme}</span>
+            <svg class="moon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
+            <svg class="sun" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></g></svg>
+          </button>
+        </li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="name">
+      <div class="intro">
+        <h1 id="name">
+          <span class="first">Danijel</span>
+          <span class="last">Dražetić</span>
+        </h1>
+        <p class="role">{t.hero.role}</p>
+        <p class="lead">{t.hero.lead}</p>
+        <p class="sub">{t.hero.sub}</p>
+        <div class="actions">
+          <a class="btn primary box" href={`mailto:${person.email}`}><Roll text={t.hero.email} /></a>
+          <a class="btn box" href={person.linkedin} rel="me noopener" target="_blank">
+            <Roll text="LinkedIn" /><span class="visually-hidden"> {t.a11y.newTab}</span>
+          </a>
+          {
+            hasCv && (
+              <a class="btn box" href={cvFile} download data-tear-trigger>
+                <Roll text={t.hero.cv} /><span class="visually-hidden"> {t.a11y.pdf}</span>
+              </a>
+            )
+          }
+        </div>
+      </div>
+      <Receipt lang={lang} cv={hasCv ? cvFile : undefined} />
+    </section>
+
+    {
+      groups.map((g) => (
+        <section id={g.id} class="section wrap" aria-labelledby={`${g.id}-title`}>
+          <div class="section-head">
+            <h2 id={`${g.id}-title`} class="section-title">{g.heading}</h2>
+            <p class="muted">{g.intro}</p>
+          </div>
+          <ul class="projects" data-projects>
+            {
+              g.projects.map((p) => (
+                <li class="project" id={p.id} data-reveal>
+                  <div class="p-meta">
+                    <p class="p-period">{p.period}</p>
+                    <p class="muted">{p.what}</p>
+                  </div>
+                  <div class="p-main">
+                    <h3 class="p-name">{p.name}</h3>
+                    <p>{p.body}</p>
+                    <p class="p-stack">{p.stack}</p>
+                    {p.url && (
+                      <p class="p-link-row">
+                        <a class="p-link" href={p.url} target="_blank" rel="noopener">
+                          <Roll text={`${p.demo ? t.work.demo : t.work.visit} ${host(p.url)}`} />
+                          <span class="visually-hidden"> {t.a11y.newTab}</span>
+                        </a>
+                        {p.demo && <span class="tag-stamp">{t.work.prelaunch}</span>}
+                      </p>
+                    )}
+                  </div>
+                  {p.url && (
+                    <a class="shot" href={p.url} target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+                      <span class="bar">
+                        <span class="dots" />
+                        <span class="addr">{host(p.url)}</span>
+                      </span>
+                      {p.shot ? (
+                        <img
+                          src={`/shots/${p.shot}-640.webp`}
+                          srcset={`/shots/${p.shot}-640.webp 640w, /shots/${p.shot}-1200.webp 1200w`}
+                          sizes="(max-width: 52rem) 100vw, 24rem"
+                          width="1200"
+                          height="750"
+                          alt={t.work.shotAlt.replace('{name}', p.name)}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      ) : (
+                        <span class="placeholder">
+                          <span class="ph-name">{p.name}</span>
+                          <span class="ph-note">{t.work.noShot}</span>
+                        </span>
+                      )}
+                    </a>
+                  )}
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+      ))
+    }
+
+    <section id="experience" class="section wrap split" aria-labelledby="exp-title">
+      <div>
+        <h2 id="exp-title" class="section-title">{t.experience.heading}</h2>
+        <ol class="timeline">
+          {
+            t.experience.jobs.map((j) => (
+              <li id={j.id}>
+                <p class="t-period">{j.period}</p>
+                <div>
+                  <h3 class="t-role">
+                    {j.role}, <span class="t-place">{j.place}</span>
+                  </h3>
+                  {j.note && <p class="muted">{j.note}</p>}
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+        <h2 class="sub-title">{t.experience.educationHeading}</h2>
+        <ol class="timeline">
+          {
+            t.experience.education.map((j) => (
+              <li id={j.id}>
+                <p class="t-period">{j.period}</p>
+                <div>
+                  <h3 class="t-role">
+                    {j.role}, <span class="t-place">{j.place}</span>
+                  </h3>
+                  {j.note && <p class="muted">{j.note}</p>}
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+
+      <div id="skills" class="skills-col">
+        <h2 class="section-title">{t.skills.heading}</h2>
+        <p class="muted hint">{t.skills.hint}</p>
+        <dl class="skills">
+          {
+            t.skills.groups.map((g) => (
+              <div>
+                <dt>{g.name}</dt>
+                <dd>
+                  <ul class="chips">
+                    {g.items.split(', ').map((item) => {
+                      const key = skillKey(item);
+                      return (
+                        <li>
+                          {usage.has(key) ? (
+                            <button class="chip box" type="button" aria-pressed="false" data-skill={key}>
+                              <Roll text={item} />
+                            </button>
+                          ) : (
+                            <span class="chip static">{item}</span>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </dd>
+              </div>
+            ))
+          }
+        </dl>
+        <p class="skill-result" aria-live="polite" data-skill-result></p>
+        <p class="muted langs">{t.skills.languages}</p>
+      </div>
+    </section>
+
+    <section id="about" class="section wrap about" aria-labelledby="about-title">
+      <figure class="print" data-reveal>
+        <img
+          src="/about/danijel-440.webp"
+          srcset="/about/danijel-440.webp 440w, /about/danijel-800.webp 800w"
+          sizes="(max-width: 52rem) 18rem, 22rem"
+          width="800"
+          height="1000"
+          alt={t.about.photoAlt}
+          loading="lazy"
+          decoding="async"
+        />
+        <span class="tag-stamp print-stamp" aria-hidden="true">{t.about.stamp}</span>
+      </figure>
+      <div class="about-text">
+        <h2 id="about-title" class="section-title">{t.about.heading}</h2>
+        <p class="lead">{t.about.intro}</p>
+        <dl class="off">
+          {
+            t.about.items.map((i) => (
+              <div>
+                <dt>{i.name}</dt>
+                <dd>{i.text}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <script type="application/json" id="skill-data" set:html={JSON.stringify(skillData)} />
+
+  <div class="band">
+    <section id="contact" class="wrap contact" aria-labelledby="contact-title">
+      <h2 id="contact-title" class="section-title">{t.contact.heading}</h2>
+      <p class="lead">{t.contact.body}</p>
+      <div class="email-wrap">
+        <a class="email" href={`mailto:${person.email}`} data-copy={person.email} data-copied={t.contact.copied}>
+          <Roll text={person.email} />
+        </a>
+        <span id="email-hint" hidden>{t.contact.copyHint}</span>
+        <p class="slip" aria-live="polite" data-slip></p>
+      </div>
+      <p>
+        <a class="linkedin" href={person.linkedin} rel="me noopener" target="_blank">
+          <Roll text={t.contact.linkedin} /><span class="visually-hidden"> {t.a11y.newTab}</span>
+        </a>
+      </p>
+    </section>
+
+    <footer class="foot wrap">
+      <p>© {new Date().getFullYear()} {person.name}. {t.footer}</p>
+    </footer>
+  </div>
+</Base>
+
+<script>
+  const motionOk = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+
+  // Light/dark toggle. Base.astro sets the starting theme before first paint;
+  // until the visitor picks one here, the page follows the system setting.
+  const root = document.documentElement;
+  const themeToggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+  const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  const setTheme = (theme: 'light' | 'dark') => {
+    root.dataset.theme = theme;
+    themeToggle?.setAttribute('aria-pressed', String(theme === 'dark'));
+    if (themeColor) themeColor.content = theme === 'dark' ? '#15181d' : '#e2e5e9';
+  };
+  const savedTheme = () => {
+    try {
+      return localStorage.getItem('theme');
+    } catch {
+      return null;
+    }
+  };
+  setTheme(root.dataset.theme === 'dark' ? 'dark' : 'light');
+  themeToggle?.addEventListener('click', () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    try {
+      localStorage.setItem('theme', next);
+    } catch {
+      // Private mode: the choice lasts for this page only
+    }
+  });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+    if (!savedTheme()) setTheme(e.matches ? 'dark' : 'light');
+  });
+
+  // Receipt lines jump to the projects or jobs they sum up and flash them.
+  document.addEventListener('click', (e) => {
+    const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('[data-flash]');
+    if (!link) return;
+    const ids = (link.dataset.flash ?? '').split(' ').filter(Boolean);
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      el.classList.remove('flash');
+      void el.offsetWidth;
+      el.classList.add('flash');
+      window.setTimeout(() => el.classList.remove('flash'), 2200);
+    }
+  });
+
+  // The pre-launch stamps land when their project scrolls into view.
+  const rows = document.querySelectorAll<HTMLElement>('[data-reveal]');
+  if (motionOk && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in-view');
+            io.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.45 },
+    );
+    rows.forEach((row) => io.observe(row));
+  } else {
+    rows.forEach((row) => row.classList.add('in-view'));
+  }
+
+  // Skill filter: pick a tool, see which projects use it.
+  const dataEl = document.getElementById('skill-data');
+  const result = document.querySelector<HTMLElement>('[data-skill-result]');
+  const lists = document.querySelectorAll<HTMLElement>('[data-projects]');
+  const chips = document.querySelectorAll<HTMLButtonElement>('[data-skill]');
+  if (dataEl && result && lists.length) {
+    const data = JSON.parse(dataEl.textContent ?? '{}') as {
+      usedIn: string;
+      clear: string;
+      map: Record<string, { id: string; name: string }[]>;
+    };
+
+    const clear = () => {
+      chips.forEach((c) => c.setAttribute('aria-pressed', 'false'));
+      lists.forEach((list) => {
+        list.classList.remove('filtering');
+        list.querySelectorAll('.match').forEach((el) => el.classList.remove('match'));
+      });
+      result.replaceChildren();
+    };
+
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const wasOn = chip.getAttribute('aria-pressed') === 'true';
+        clear();
+        if (wasOn) return;
+        chip.setAttribute('aria-pressed', 'true');
+        const used = data.map[chip.dataset.skill ?? ''] ?? [];
+        lists.forEach((list) => list.classList.add('filtering'));
+        for (const p of used) document.getElementById(p.id)?.classList.add('match');
+
+        // Same letter roll as Roll.astro, for the links built here
+        const rolled = (el: HTMLElement, text: string) => {
+          const hidden = document.createElement('span');
+          hidden.className = 'visually-hidden';
+          hidden.textContent = text;
+          const roll = document.createElement('span');
+          roll.className = 'roll';
+          roll.setAttribute('aria-hidden', 'true');
+          let n = 0;
+          text.split(' ').forEach((word, w) => {
+            if (w > 0) roll.append(' ');
+            const wordEl = document.createElement('span');
+            wordEl.className = 'roll-word';
+            for (const ch of word) {
+              const outer = document.createElement('span');
+              outer.className = 'roll-ch';
+              outer.style.setProperty('--i', String(n++));
+              const inner = document.createElement('span');
+              inner.textContent = ch;
+              outer.append(inner);
+              wordEl.append(outer);
+            }
+            roll.append(wordEl);
+          });
+          el.append(hidden, roll);
+          return el;
+        };
+
+        const label = document.createElement('strong');
+        label.textContent = `${data.usedIn}: `;
+        result.append(label);
+        used.forEach((p, i) => {
+          const a = document.createElement('a');
+          a.href = `#${p.id}`;
+          result.append(rolled(a, p.name));
+          if (i < used.length - 1) result.append(', ');
+        });
+        const reset = document.createElement('button');
+        reset.type = 'button';
+        reset.className = 'reset';
+        rolled(reset, data.clear);
+        reset.addEventListener('click', () => {
+          clear();
+          chip.focus();
+        });
+        result.append(' ', reset);
+        result.classList.remove('printed');
+        void result.offsetWidth;
+        result.classList.add('printed');
+      });
+    });
+  }
+
+  // Clicking the big email copies it and prints a slip underneath.
+  // Without clipboard access the link simply opens the mail app.
+  const email = document.querySelector<HTMLAnchorElement>('[data-copy]');
+  const slip = document.querySelector<HTMLElement>('[data-slip]');
+  if (email && slip && navigator.clipboard && window.isSecureContext) {
+    // Tell screen readers that the link copies rather than opens the mail app
+    email.setAttribute('aria-describedby', 'email-hint');
+    email.addEventListener('click', async (e) => {
+      e.preventDefault();
+      try {
+        await navigator.clipboard.writeText(email.dataset.copy ?? '');
+        slip.textContent = email.dataset.copied ?? '';
+        slip.classList.remove('show');
+        void slip.offsetWidth;
+        slip.classList.add('show');
+      } catch {
+        window.location.href = email.href;
+      }
+    });
+  }
+</script>
+
+<style>
+  /* Header */
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 1.25rem;
+  }
+
+  .mark {
+    font-weight: 700;
+    font-stretch: 112%;
+    text-decoration: none;
+    view-transition-name: mark;
+  }
+
+  .top ul {
+    display: flex;
+    gap: clamp(0.75rem, 2.5vw, 2rem);
+    align-items: center;
+  }
+
+  .top nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: var(--t-sm);
+    text-decoration: none;
+  }
+
+  /* Language switch and theme toggle: small square buttons with a light frame */
+  .top nav .lang,
+  .theme {
+    --box-frame: var(--line);
+    justify-content: center;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding-inline: 0.5rem;
+    font-weight: 600;
+  }
+
+  /* Needs JS, so it hides without it */
+  .top .theme-item {
+    margin-left: calc(clamp(0.75rem, 2.5vw, 2rem) * -0.5);
+  }
+
+  :global(html:not(.js)) .theme-item {
+    display: none;
+  }
+
+  .theme {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    padding: 0;
+  }
+
+  .theme .sun,
+  :global([data-theme='dark']) .theme .moon {
+    display: none;
+  }
+
+  :global([data-theme='dark']) .theme .sun {
+    display: block;
+  }
+
+  /* Hero */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: clamp(2rem, 6vw, 6rem);
+    align-items: start;
+    padding-top: clamp(1rem, 3vw, 2.5rem);
+  }
+
+  .intro {
+    padding-top: clamp(2rem, 7vw, 6rem);
+    max-width: 40rem;
+  }
+
+  h1 {
+    font-size: clamp(3rem, 8.4vw, 6.75rem);
+    font-weight: 800;
+    font-stretch: 125%;
+    line-height: 0.92;
+    letter-spacing: -0.035em;
+    view-transition-name: name;
+  }
+
+  h1 span {
+    display: block;
+  }
+
+  .role {
+    margin-top: 1.5rem;
+    font-size: var(--t-md);
+    font-weight: 600;
+    font-stretch: 112%;
+  }
+
+  .lead {
+    margin-top: 0.75rem;
+    font-size: var(--t-md);
+    line-height: 1.5;
+    max-width: 38ch;
+  }
+
+  .sub {
+    margin-top: 1.25rem;
+    color: var(--ink-2);
+    max-width: 52ch;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+
+  /* Frame, fill and hover come from .box in global.css */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 1.25rem;
+    font-weight: 600;
+  }
+
+  /* Solid ink; the hover fill is the stamp colour */
+  .btn.primary {
+    --box-frame: var(--ink);
+    --box-fill: var(--stamp);
+    --box-text: var(--counter);
+    --box-on: #fff;
+    background: var(--ink);
+  }
+
+  /* Work */
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .muted {
+    color: var(--ink-2);
+  }
+
+  .project {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr) minmax(16rem, 24rem);
+    grid-template-areas: 'meta main shot';
+    gap: 1rem 2.5rem;
+    align-items: start;
+    padding-block: 2.5rem;
+    border-top: 1.5px solid var(--line);
+    transition: opacity 0.25s ease-out;
+  }
+
+  .project:last-child {
+    border-bottom: 1.5px solid var(--line);
+  }
+
+  /* Tint that flashes when a receipt line points at a project, job or the skills */
+  .project::before,
+  .timeline li::after,
+  .skills-col::after {
+    content: '';
+    position: absolute;
+    inset: 0 calc(var(--gutter) * -0.5);
+    z-index: -1;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--link) 18%, transparent);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--link) 45%, transparent);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .skills-col {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .project:global(.flash)::before,
+  .timeline li:global(.flash)::after,
+  .skills-col:global(.flash)::after {
+    animation: flash 2.2s ease-out;
+  }
+
+  @keyframes flash {
+    0%,
+    30% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  .p-meta {
+    grid-area: meta;
+    font-size: var(--t-sm);
+  }
+
+  .p-period {
+    font-weight: 600;
+  }
+
+  .p-main {
+    grid-area: main;
+    display: grid;
+    gap: 0.75rem;
+    max-width: 60ch;
+  }
+
+  .p-name {
+    margin-bottom: 0.25rem;
+    font-size: clamp(2.25rem, 4.5vw, 3.5rem);
+    font-weight: 700;
+    font-stretch: 125%;
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+
+  .p-stack {
+    color: var(--ink-2);
+    font-size: var(--t-sm);
+  }
+
+  .p-link-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
+  .p-link {
+    color: var(--link);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  /* Same rubber stamp as on the receipt, smaller */
+  .tag-stamp {
+    display: inline-block;
+    padding: 0.05rem 0.5rem;
+    border: 2px solid var(--stamp-counter);
+    border-radius: 5px;
+    color: var(--stamp-counter);
+    font-size: var(--t-sm);
+    font-weight: 800;
+    font-stretch: 112%;
+    line-height: 1.5;
+    transform: rotate(-6deg);
+    opacity: 0.9;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .tag-stamp {
+      opacity: 0;
+    }
+
+    :global(html.js) .project:global(.in-view) .tag-stamp,
+    :global(html.js) .print:global(.in-view) .tag-stamp {
+      animation: stamp-in 0.2s cubic-bezier(0.55, 0, 1, 0.45) 0.25s both;
+    }
+  }
+
+  @keyframes stamp-in {
+    from {
+      opacity: 0;
+      transform: rotate(-6deg) scale(1.9);
+    }
+    to {
+      opacity: 0.9;
+      transform: rotate(-6deg) scale(1);
+    }
+  }
+
+  /* Screenshot in a plain browser frame */
+  .shot {
+    grid-area: shot;
+    display: block;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--paper);
+    box-shadow:
+      0 1px 2px rgb(20 24 32 / 0.14),
+      0 12px 28px rgb(20 24 32 / 0.14);
+    text-decoration: none;
+    transition:
+      transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 0.35s ease-out,
+      filter 0.25s ease-out;
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: 1.75rem;
+    padding-inline: 0.75rem;
+    border-bottom: 1px solid rgb(24 27 34 / 0.1);
+    background: #eceef1;
+  }
+
+  .dots {
+    display: block;
+    flex: none;
+    width: 2.25rem;
+    height: 0.5rem;
+    background: radial-gradient(circle, #c3c8d0 0.25rem, transparent 0.27rem) 0 0 / 0.75rem 0.5rem repeat-x;
+  }
+
+  .addr {
+    overflow: hidden;
+    color: #5d626d;
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    font-stretch: 87.5%;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .shot img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .placeholder {
+    display: grid;
+    place-content: center;
+    gap: 0.25rem;
+    aspect-ratio: 16 / 10;
+    padding: 1rem;
+    color: #181b22;
+    text-align: center;
+  }
+
+  .ph-name {
+    font-size: var(--t-xl);
+    font-weight: 800;
+    font-stretch: 125%;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  .ph-note {
+    color: #5d626d;
+    font-size: var(--t-sm);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .shot {
+      transform: translateY(14px) rotate(1.5deg);
+    }
+    .project:hover .shot,
+    .project:focus-within .shot {
+      transform: translateY(0) rotate(0);
+      box-shadow:
+        0 1px 2px rgb(20 24 32 / 0.16),
+        0 22px 40px rgb(20 24 32 / 0.2);
+    }
+  }
+
+  :global([data-theme='dark']) .shot {
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.5),
+      0 14px 32px rgb(0 0 0 / 0.5);
+  }
+
+  /* Skill filter dims the projects that don't use the picked tool */
+  :global(.filtering) .project:not(:global(.match)) {
+    opacity: 0.35;
+  }
+
+  :global(.filtering) .project:not(:global(.match)) .shot {
+    filter: grayscale(1);
+  }
+
+  /* Experience + skills */
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: var(--section) clamp(2rem, 6vw, 6rem);
+  }
+
+  /* Timeline: a line that draws down as you scroll, dots fill as it reaches them */
+  .timeline {
+    position: relative;
+    margin: 2rem 0 0;
+    padding: 0 0 0 2rem;
+    list-style: none;
+  }
+
+  .timeline::before,
+  .timeline::after {
+    content: '';
+    position: absolute;
+    left: 0.3125rem;
+    top: 1.6rem;
+    bottom: 1.6rem;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+
+  .timeline::after {
+    background: var(--ink);
+    transform-origin: top;
+  }
+
+  .timeline li {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: 10.5rem minmax(0, 1fr);
+    gap: 0.25rem 1.5rem;
+    padding-block: 1rem;
+  }
+
+  .timeline li::before {
+    content: '';
+    position: absolute;
+    left: -2rem;
+    top: 1.3rem;
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: var(--ink);
+  }
+
+  .timeline li::after {
+    inset: 0 -0.75rem 0 -2.75rem;
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .timeline::after {
+        animation: draw linear both;
+        animation-timeline: view();
+        animation-range: entry 40% cover 65%;
+      }
+      .timeline li::before {
+        animation: fill linear both;
+        animation-timeline: view();
+        animation-range: cover 30% cover 45%;
+      }
+    }
+  }
+
+  @keyframes draw {
+    from {
+      transform: scaleY(0);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+
+  @keyframes fill {
+    from {
+      background: var(--counter);
+    }
+    to {
+      background: var(--ink);
+    }
+  }
+
+  .t-period {
+    color: var(--ink-2);
+    font-size: var(--t-sm);
+    padding-top: 0.2rem;
+  }
+
+  .t-role {
+    font-size: var(--t-base);
+    font-weight: 600;
+  }
+
+  .t-place {
+    font-weight: 400;
+  }
+
+  .sub-title {
+    margin-top: 3rem;
+    font-size: var(--t-lg);
+    font-weight: 700;
+    font-stretch: 125%;
+    letter-spacing: -0.02em;
+  }
+
+  .hint {
+    margin-top: 0.75rem;
+    font-size: var(--t-sm);
+  }
+
+  .skills {
+    margin-top: 1.5rem;
+  }
+
+  .skills > div {
+    padding-block: 1rem;
+    border-top: 1.5px solid var(--line);
+  }
+
+  .skills dt {
+    font-weight: 600;
+  }
+
+  .skills dd {
+    margin: 0.5rem 0 0;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0 0.75rem;
+    font-size: var(--t-sm);
+  }
+
+  /* Frame, fill and hover come from .box in global.css */
+  button.chip {
+    font-weight: 600;
+  }
+
+  button.chip[aria-pressed='true'] {
+    --box-frame: var(--stamp);
+    --box-fill: var(--stamp);
+    --box-text: #fff;
+    --box-on: #fff;
+    background: var(--stamp);
+  }
+
+  .chip.static {
+    padding-inline: 0.5rem;
+    color: var(--ink-2);
+  }
+
+  .skill-result {
+    margin-top: 1rem;
+    min-height: 44px;
+  }
+
+  .skill-result :global(a) {
+    color: var(--link);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .skill-result :global(.reset) {
+    min-height: 44px;
+    padding: 0 0.5rem;
+    border: 0;
+    background: none;
+    color: var(--ink-2);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .skill-result:global(.printed) {
+      animation: print-line 0.35s steps(6, end);
+    }
+  }
+
+  @keyframes print-line {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  .langs {
+    margin-top: 1.5rem;
+  }
+
+  /* About: the photo as a print on the counter, stamped like the receipt */
+  .about {
+    display: grid;
+    grid-template-columns: minmax(14rem, 22rem) minmax(0, 1fr);
+    gap: 3rem clamp(2.5rem, 6vw, 5.5rem);
+    align-items: start;
+  }
+
+  .print {
+    position: relative;
+    margin: 0;
+    padding: 0.75rem 0.75rem 3.25rem;
+    border-radius: 4px;
+    background: var(--paper);
+    box-shadow:
+      0 1px 2px rgb(20 24 32 / 0.14),
+      0 12px 28px rgb(20 24 32 / 0.14);
+    transform: rotate(-2deg);
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .print img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: 2px;
+  }
+
+  /* The paper stays light in dark mode, so this stamp keeps the paper ink (--stamp), not --stamp-counter */
+  .print .print-stamp {
+    position: absolute;
+    right: 1rem;
+    bottom: 0.9rem;
+    border-color: var(--stamp);
+    color: var(--stamp);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .about:hover .print {
+      transform: rotate(0);
+    }
+  }
+
+  :global([data-theme='dark']) .print {
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.5),
+      0 14px 32px rgb(0 0 0 / 0.5);
+  }
+
+  .about .lead {
+    max-width: 40ch;
+    margin-top: 1.25rem;
+  }
+
+  .off {
+    display: grid;
+    gap: 1.25rem;
+    margin: 2.5rem 0 0;
+  }
+
+  .off > div {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: 0.25rem 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1.5px solid var(--line);
+  }
+
+  .off dt {
+    font-weight: 700;
+    font-stretch: 112%;
+  }
+
+  .off dd {
+    max-width: 56ch;
+    margin: 0;
+    color: var(--ink-2);
+  }
+
+  /* Contact band: the page colours reversed */
+  .band {
+    margin-top: var(--section);
+    background: var(--band);
+    color: var(--band-ink);
+  }
+
+  .band :focus-visible {
+    outline-color: var(--band-link);
+  }
+
+  .contact {
+    display: grid;
+    gap: 1.25rem;
+    justify-items: start;
+    padding-block: clamp(4rem, 9vw, 7.5rem) 0;
+  }
+
+  .contact .lead {
+    max-width: 44ch;
+  }
+
+  .email-wrap {
+    display: grid;
+    justify-items: start;
+    gap: 0.5rem;
+    max-width: 100%;
+  }
+
+  .email {
+    font-size: clamp(1.5rem, 5.4vw, 4rem);
+    font-weight: 700;
+    font-stretch: 112%;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    text-decoration: none;
+    --roll-to: var(--band-link);
+  }
+
+  /* The long address wraps between letters on small screens */
+  .email :global(.roll-word) {
+    white-space: normal;
+  }
+
+  /* A paper slip that prints out under the email when it is copied */
+  .slip {
+    --z: 5px;
+    padding: 0.5rem 0.875rem calc(var(--z) + 0.5rem);
+    background: var(--paper);
+    color: #1c1e24;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    font-stretch: 87.5%;
+    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--z)) 100%;
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--z)) 100%;
+    visibility: hidden;
+  }
+
+  .slip:global(.show) {
+    visibility: visible;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .slip:global(.show) {
+      animation: slip-print 0.5s steps(8, end) both;
+    }
+  }
+
+  @keyframes slip-print {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  :global([data-theme='dark']) .slip {
+    background: #e2e5e9;
+  }
+
+  /* Already orange, so it rolls in with the band's text colour */
+  .contact .linkedin {
+    --roll-to: var(--band-ink);
+    color: var(--band-link);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .foot {
+    padding-block: clamp(4rem, 8vw, 6rem) 2.5rem;
+    color: var(--band-ink-2);
+    font-size: var(--t-sm);
+  }
+
+  /* Tablet and down */
+  @media (max-width: 64rem) {
+    .project {
+      grid-template-columns: minmax(0, 1fr) minmax(14rem, 20rem);
+      grid-template-areas:
+        'meta meta'
+        'main shot';
+    }
+    .p-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 1rem;
+    }
+    .split {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 52rem) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .intro {
+      padding-top: 1.5rem;
+    }
+    .project {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'meta'
+        'shot'
+        'main';
+    }
+    .about {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .print {
+      width: min(18rem, 80%);
+    }
+  }
+
+  @media (max-width: 36rem) {
+    .mark {
+      font-size: var(--t-sm);
+    }
+    .top nav li:not(.keep) {
+      display: none;
+    }
+    .timeline li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .off > div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

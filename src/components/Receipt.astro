@@ -1,0 +1,489 @@
+---
+import { copy, type Lang } from '../data/site';
+import Roll from './Roll.astro';
+
+interface Props {
+  lang: Lang;
+  /** Path to the CV PDF. When set, the receipt can be torn off to download it. */
+  cv?: string;
+}
+
+const { lang, cv } = Astro.props;
+const r = copy[lang].receipt;
+const a11y = copy[lang].a11y;
+
+// Decorative barcode, generated from my name so it is stable between builds.
+const seed = 'DANIJEL DRAZETIC FULL STACK DEVELOPER';
+const bars: { x: number; w: number }[] = [];
+let x = 0;
+for (const ch of seed) {
+  const c = ch.charCodeAt(0);
+  const w = (c % 3) + 1;
+  bars.push({ x, w });
+  x += w + ((c >> 2) % 2) + 1;
+  const w2 = ((c >> 1) % 2) + 1;
+  bars.push({ x, w: w2 });
+  x += w2 + 2;
+}
+const barcodeWidth = x;
+
+const now = new Date();
+const pad = (n: number) => String(n).padStart(2, '0');
+const buildDate = `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()}.`;
+---
+
+<figure class="printer is-printing" aria-label={r.label} data-printer>
+  <div class="slot" aria-hidden="true"></div>
+  <div class="feed">
+    <div class="shadow">
+      <div class="paper">
+        <img
+          class="portrait"
+          src="/portrait-thermal.png"
+          width="168"
+          height="168"
+          alt=""
+          decoding="async"
+        />
+        <p class="store">{r.title}</p>
+        <p class="centered">{r.role}</p>
+        <p class="centered">{r.place}</p>
+
+        <hr />
+        <dl class="rows">
+          <div>
+            <dt>{r.date}</dt>
+            <dd data-now>{buildDate}</dd>
+          </div>
+        </dl>
+        <hr />
+
+        <dl class="rows lines">
+          {
+            r.lines.map((l) => (
+              <div>
+                <dt>
+                  {l.to ? (
+                    <a class="jump" href={`#${l.to[0]}`} data-flash={l.to.join(' ')}>
+                      <Roll text={l.item} />
+                    </a>
+                  ) : (
+                    l.item
+                  )}
+                </dt>
+                <dd>{l.value}</dd>
+              </div>
+            ))
+          }
+        </dl>
+
+        <hr class="double" />
+
+        <dl class="rows totals">
+          <div class="total">
+            <dt>{r.total[0]}</dt>
+            <dd>{r.total[1]}</dd>
+          </div>
+        </dl>
+
+        <div class="stamp-area">
+          <p class="stamp"><span class="visually-hidden">{r.status[0]}: </span><span class="ink">{r.stamp}</span></p>
+        </div>
+
+        <svg
+          class="barcode"
+          viewBox={`0 0 ${barcodeWidth} 40`}
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          focusable="false"
+        >
+          {bars.map((b) => <rect x={b.x} y="0" width={b.w} height="40" />)}
+        </svg>
+        <p class="centered thanks">{r.thanks}</p>
+      </div>
+    </div>
+  </div>
+  <div class="receipt-actions">
+    {
+      cv && (
+        <a class="tear" href={cv} download data-tear>
+          <Roll text={r.tear} /><span class="visually-hidden"> {a11y.pdf}</span>
+        </a>
+      )
+    }
+    <button class="reprint" type="button" data-reprint><Roll text={r.reprint} /></button>
+  </div>
+</figure>
+
+<script>
+  const printer = document.querySelector<HTMLElement>('[data-printer]');
+  const stamp = printer?.querySelector<HTMLElement>('[data-now]');
+  if (stamp) {
+    const d = new Date();
+    const p = (n: number) => String(n).padStart(2, '0');
+    stamp.textContent = `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}. ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+  // On small screens the receipt starts below the fold: hold the paper in the
+  // printer until it scrolls into view, so the print is actually seen.
+  const motionOk = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+  if (printer && motionOk && 'IntersectionObserver' in window) {
+    const rect = printer.getBoundingClientRect();
+    if (rect.top > window.innerHeight * 0.8) {
+      printer.classList.replace('is-printing', 'is-waiting');
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            printer.classList.replace('is-waiting', 'is-printing');
+            io.disconnect();
+          }
+        },
+        { threshold: 0.2 },
+      );
+      io.observe(printer);
+    }
+  }
+
+  const paper = printer?.querySelector<HTMLElement>('.paper');
+
+  const reprint = () => {
+    if (!printer || !paper) return;
+    printer.classList.remove('is-waiting', 'is-printing', 'is-tearing');
+    paper.style.transform = '';
+    void printer.offsetWidth; // restart the CSS animation
+    printer.classList.add('is-printing');
+  };
+
+  printer?.querySelector('[data-reprint]')?.addEventListener('click', reprint);
+
+  // Tear-off: the paper drops away, the CV downloads, and a fresh receipt prints.
+  const tearLink = printer?.querySelector<HTMLAnchorElement>('[data-tear]');
+  const tear = () => {
+    if (!printer || !paper || !tearLink) return;
+    if (printer.classList.contains('is-tearing')) return; // one tear, one download
+    printer.classList.remove('is-printing', 'is-waiting');
+    paper.style.transform = '';
+    printer.classList.add('is-tearing');
+    window.setTimeout(() => {
+      const a = document.createElement('a');
+      a.href = tearLink.href;
+      a.download = '';
+      document.body.append(a);
+      a.click();
+      a.remove();
+    }, 550);
+    window.setTimeout(reprint, 1300);
+  };
+
+  if (tearLink && paper && motionOk) {
+    // The hero "Download CV" button tears the receipt too.
+    const triggers = [tearLink, ...document.querySelectorAll<HTMLAnchorElement>('[data-tear-trigger]')];
+    triggers.forEach((el) =>
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        tear();
+      }),
+    );
+
+    // With a mouse or pen the paper can also be pulled down to tear it.
+    // Touch is left alone so the page still scrolls over the receipt.
+    let startY = 0;
+    let dragging = false;
+    paper.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' || e.button !== 0) return;
+      if ((e.target as HTMLElement).closest('a')) return;
+      dragging = true;
+      startY = e.clientY;
+      printer!.classList.remove('is-printing', 'is-waiting');
+      paper.classList.add('is-dragging');
+      paper.setPointerCapture(e.pointerId);
+    });
+    paper.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dy = Math.max(0, e.clientY - startY);
+      paper.style.transform = `translateY(${Math.min(dy, 140) * 0.6}px) rotate(${Math.min(dy, 140) / 70}deg)`;
+    });
+    const end = (e: PointerEvent) => {
+      if (!dragging) return;
+      dragging = false;
+      paper.classList.remove('is-dragging');
+      if (e.clientY - startY > 90) tear();
+      else paper.style.transform = '';
+    };
+    paper.addEventListener('pointerup', end);
+    paper.addEventListener('pointercancel', end);
+  }
+</script>
+
+<style>
+  .printer {
+    --paper-ink: #1c1e24;
+    --paper-ink-2: #5d626d;
+    --w: 21rem;
+    position: relative;
+    width: min(100%, var(--w));
+    margin: 0;
+    justify-self: end;
+  }
+
+  /* The printer mouth the paper comes out of */
+  .slot {
+    position: relative;
+    z-index: 2;
+    height: 0.875rem;
+    margin-inline: -0.75rem;
+    border-radius: 999px;
+    background: var(--slot);
+    box-shadow:
+      inset 0 -3px 0 rgb(255 255 255 / 0.08),
+      0 1px 0 rgb(255 255 255 / 0.5);
+  }
+
+  .feed {
+    overflow: hidden;
+    margin-top: -0.4375rem;
+    padding: 0 0.875rem 2.5rem;
+    margin-inline: -0.875rem;
+  }
+
+  .shadow {
+    filter: drop-shadow(0 1px 1px rgb(20 24 32 / 0.12)) drop-shadow(0 14px 22px rgb(20 24 32 / 0.14));
+  }
+
+  :global([data-theme='dark']) .shadow {
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)) drop-shadow(0 18px 30px rgb(0 0 0 / 0.55));
+  }
+
+  :global([data-theme='dark']) .slot {
+    box-shadow:
+      inset 0 -3px 0 rgb(255 255 255 / 0.06),
+      0 1px 0 rgb(255 255 255 / 0.08);
+  }
+
+  .paper {
+    --z: 7px;
+    position: relative;
+    padding: 1.75rem 1.375rem calc(var(--z) + 1.25rem);
+    background: var(--paper);
+    color: var(--paper-ink);
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    font-stretch: 87.5%;
+    line-height: 1.75;
+    /* torn bottom edge */
+    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--z)) 100%;
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--z)) 100%;
+  }
+
+  .portrait {
+    width: 168px;
+    height: 168px;
+    margin: 0 auto 1rem;
+    image-rendering: pixelated;
+  }
+
+  .store {
+    text-align: center;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    font-stretch: 112.5%;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .centered {
+    text-align: center;
+  }
+
+  hr {
+    margin: 0.75rem 0;
+    border: 0;
+    border-top: 1.5px dashed var(--paper-ink);
+    opacity: 0.55;
+  }
+
+  hr.double {
+    height: 4px;
+    border-top: 1.5px solid var(--paper-ink);
+    border-bottom: 1.5px solid var(--paper-ink);
+    opacity: 0.8;
+  }
+
+  .rows > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  /* Rows that link somewhere are 24px tall, so each link is a big enough tap target */
+  .lines > div {
+    line-height: 2;
+  }
+
+  /* Every item line is a link. The paper stays light in dark mode, so the letters
+     roll in with the paper ink colour, not the counter one. */
+  .jump {
+    --roll-to: var(--stamp);
+    display: inline-block;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .rows dd {
+    margin: 0;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .totals .total {
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+
+  .stamp-area {
+    display: grid;
+    place-items: center;
+    height: 4.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .stamp {
+    transform: rotate(-7deg);
+    opacity: 0.9;
+  }
+
+  .stamp .ink {
+    display: block;
+    padding: 0.3rem 0.7rem;
+    border: 2.5px solid var(--stamp);
+    border-radius: 6px;
+    color: var(--stamp);
+    font-family: var(--sans);
+    font-size: 1.375rem;
+    font-weight: 800;
+    font-stretch: 112%;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+    /* worn rubber */
+    -webkit-mask: radial-gradient(circle at 30% 40%, #000 55%, #0009 75%, #000 100%);
+    mask: radial-gradient(circle at 30% 40%, #000 55%, #0009 75%, #000 100%);
+  }
+
+  .barcode {
+    display: block;
+    width: 100%;
+    height: 2.75rem;
+    margin: 0.5rem 0 0.75rem;
+    fill: var(--paper-ink);
+  }
+
+  .thanks {
+    color: var(--paper-ink-2);
+  }
+
+  .receipt-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 0.5rem;
+    margin-top: -1.25rem;
+  }
+
+  .tear {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    color: var(--ink);
+    font-size: var(--t-sm);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .reprint {
+    display: block;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    background: none;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--t-sm);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* The one orchestrated moment: paper feeds out in printer steps, then the stamp lands. */
+  @media (prefers-reduced-motion: no-preference) {
+    .is-printing .paper {
+      animation: feed 2.4s steps(24, end) 0.35s both;
+    }
+    .is-printing .stamp {
+      animation: stamp 0.2s cubic-bezier(0.55, 0, 1, 0.45) 2.95s both;
+    }
+    .is-printing .receipt-actions {
+      animation: appear 0.3s ease-out 3.2s both;
+    }
+    .is-tearing .paper {
+      animation: tear 0.6s cubic-bezier(0.55, 0, 0.8, 0.3) forwards;
+    }
+    .is-tearing .receipt-actions {
+      opacity: 0;
+    }
+    .paper {
+      transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .printer:has([data-tear]) .paper {
+      cursor: grab;
+    }
+    .paper.is-dragging {
+      transition: none;
+      cursor: grabbing;
+    }
+    .is-waiting .paper {
+      transform: translateY(-100%);
+    }
+    .is-waiting .stamp,
+    .is-waiting .receipt-actions {
+      opacity: 0;
+    }
+  }
+
+  @keyframes feed {
+    from {
+      transform: translateY(-100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes tear {
+    to {
+      opacity: 0;
+      transform: translateY(45%) rotate(6deg);
+    }
+  }
+
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      transform: rotate(-7deg) scale(1.9);
+    }
+    to {
+      opacity: 0.9;
+      transform: rotate(-7deg) scale(1);
+    }
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media (max-width: 52rem) {
+    .printer {
+      justify-self: center;
+    }
+  }
+</style>

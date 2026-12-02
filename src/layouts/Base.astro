@@ -1,0 +1,72 @@
+---
+import '../styles/global.css';
+import { copy, person, type Lang } from '../data/site';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = copy[lang];
+const site = Astro.site;
+const path = lang === 'en' ? '/' : '/hr/';
+const canonical = site ? new URL(path, site).href : undefined;
+const ogImage = site ? new URL('/og.jpg', site).href : '/og.jpg';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: person.name,
+  jobTitle: 'Full Stack Developer',
+  email: `mailto:${person.email}`,
+  sameAs: [person.linkedin],
+  address: { '@type': 'PostalAddress', addressLocality: person.locality, addressCountry: person.country },
+  worksFor: { '@type': 'Organization', name: 'Knightx' },
+  alumniOf: { '@type': 'CollegeOrUniversity', name: 'FERIT Osijek' },
+  knowsAbout: ['Magento 2', 'PHP', 'React', 'Next.js', 'Node.js', 'TypeScript', 'E-commerce'],
+  ...(canonical ? { url: canonical } : {}),
+};
+---
+
+<!doctype html>
+<html lang={t.htmlLang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{t.title}</title>
+    <meta name="description" content={t.description} />
+    <meta name="theme-color" content="#e2e5e9" />
+    <!-- Picks the theme before first paint: the visitor's saved choice, else the system setting -->
+    <script is:inline>
+      (function () {
+        var d = document.documentElement;
+        var theme;
+        try {
+          theme = localStorage.getItem('theme');
+        } catch (e) {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        d.classList.add('js');
+        d.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#15181d' : '#e2e5e9';
+      })();
+    </script>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {canonical && <link rel="canonical" href={canonical} />}
+    {site && <link rel="alternate" hreflang="en" href={new URL('/', site).href} />}
+    {site && <link rel="alternate" hreflang="hr" href={new URL('/hr/', site).href} />}
+    {site && <link rel="alternate" hreflang="x-default" href={new URL('/', site).href} />}
+    <meta property="og:type" content="profile" />
+    <meta property="og:title" content={t.title} />
+    <meta property="og:description" content={t.description} />
+    <meta property="og:image" content={ogImage} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta name="twitter:card" content="summary" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </head>
+  <body>
+    <a class="skip" href="#main">{t.skip}</a>
+    <slot />
+  </body>
+</html>
