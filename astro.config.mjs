@@ -2,8 +2,9 @@
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
-  // Set this to the real domain before deploying; it enables canonical and hreflang links.
-  // site: 'https://danijeldrazetic.com',
+  // The live address; it enables canonical and hreflang links and absolute og:image URLs.
+  // Change it here if the site moves to a custom domain.
+  site: 'https://portfolio-tawny-beta-28.vercel.app',
   i18n: {
     defaultLocale: 'en',
     locales: ['en', 'hr'],
