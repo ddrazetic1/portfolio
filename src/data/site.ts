@@ -13,6 +13,8 @@ type ReceiptLine = { item: string; value: string; to?: string[] };
 
 type Project = {
   name: string;
+  /** Anchor id and screenshot file name, when the shown name is generic. */
+  key?: string;
   what: string;
   stack: string;
   period: string;
@@ -68,6 +70,7 @@ export const copy: Record<
       usedIn: string;
       clear: string;
       groups: { name: string; items: string }[];
+      ai: string;
       languages: string;
     }
     about: {
@@ -87,13 +90,13 @@ export const copy: Record<
     htmlLang: 'en',
     title: 'Danijel Dražetić, full stack developer',
     description:
-      'Full stack developer from Croatia. I build and look after Magento 2 stores in PHP, and make web apps with Next.js, React and Node.',
+      'Full stack developer from Croatia with 4+ years of experience. I build e-commerce platforms in PHP and Magento 2, and SaaS products with React, Next.js and Node.',
     nav: { work: 'Work', experience: 'Experience', about: 'About', contact: 'Contact', switchLabel: 'Hrvatski', switchTo: 'HR', switchHref: '/hr/', theme: 'Dark mode' },
     skip: 'Skip to content',
     hero: {
       role: 'Full stack developer',
-      lead: 'I build and look after Magento 2 stores in PHP, and make web apps with Next.js, React and Node.',
-      sub: 'Four years at Knightx. Before that, ten years building houses with my family’s construction company, alongside school and university. Based in Brodski Drenovac, Croatia, and open to new work.',
+      lead: 'I build e-commerce platforms in PHP and Magento 2, and SaaS products with React, Next.js and Node.',
+      sub: 'Four years at Knightx, where I was a core developer on the rebuild of a Kuwaiti store with about 100,000 daily users. Before that, ten years building houses with my family’s construction company, alongside school and university. Based in Brodski Drenovac, Croatia, and open to new work.',
       email: 'Email me',
       cv: 'Download CV',
     },
@@ -103,11 +106,13 @@ export const copy: Record<
       place: 'Brodski Drenovac, Croatia',
       date: 'Date',
       lines: [
-        { item: 'Magento 2 stores', value: '4+ yrs', to: ['p-europanda', 'p-formis', 'p-sheeel'] },
-        { item: 'PHP', value: '4+ yrs', to: ['p-europanda', 'p-formis', 'p-sheeel'] },
-        { item: 'Custom modules, one store', value: '25+', to: ['p-formis'] },
-        { item: 'Next.js and React apps', value: 'yes', to: ['p-oazi', 'p-priceron', 'p-p-d-gradnja'] },
-        { item: 'WordPress, WooCommerce', value: 'yes', to: ['skills'] },
+        { item: 'Magento 2 and PHP', value: '4+ yrs', to: ['p-magento-upgrade', 'p-b2c-store', 'p-sheeel'] },
+        { item: 'Daily users, rebuilt store', value: '~100k', to: ['p-sheeel'] },
+        { item: 'Revenue growth after rebuild', value: '~90%', to: ['p-sheeel'] },
+        { item: 'Custom modules, one store', value: '25+', to: ['p-b2c-store'] },
+        { item: 'Payment providers integrated', value: '5', to: ['p-sheeel', 'p-b2c-store'] },
+        { item: 'Next.js and React apps', value: 'yes', to: ['p-car-insurance', 'p-priceron', 'p-p-d-gradnja'] },
+        { item: 'AI coding tools', value: 'daily', to: ['skills'] },
         { item: 'Code reviews, mentoring', value: 'yes', to: ['job-knightx'] },
         { item: 'Building houses, family firm', value: '10 yrs', to: ['job-gradnja'] },
         { item: 'Master’s, computer eng.', value: 'FERIT', to: ['edu-master'] },
@@ -122,7 +127,7 @@ export const copy: Record<
     },
     work: {
       heading: 'Selected work',
-      intro: 'Client projects from my time at Knightx, newest first.',
+      intro: 'Client projects from my time at Knightx, newest first. Projects that are not live yet are shown without their names.',
       visit: 'Visit',
       demo: 'See the demo at',
       prelaunch: 'Pre-launch',
@@ -130,13 +135,13 @@ export const copy: Record<
       noShot: 'Screenshot coming at launch',
       projects: [
         {
-          name: 'Oazi',
+          name: 'Car insurance platform',
+          key: 'car-insurance',
           what: 'Online car insurance',
           stack: 'Next.js, Node.js, Express, PostgreSQL',
           period: 'Oct 2026 – now',
-          url: 'https://oazi.knightx.com',
           demo: true,
-          tags: ['React'],
+          tags: ['React', 'CI/CD'],
           body: 'Moved the frontend from React and Vite to the Next.js App Router, with multilingual routing and SEO. On the backend I work on the quote and purchase flow, customer accounts, the back office and background jobs, with automated tests and CI.',
         },
         {
@@ -148,30 +153,32 @@ export const copy: Record<
           body: 'Built dashboard features such as market insights, price suggestions with CSV and Excel export, trial mode and dark mode, plus the Python API endpoints behind them. Also built the bilingual marketing site and blog.',
         },
         {
-          name: 'Europanda',
+          name: 'Magento store upgrade',
+          key: 'magento-upgrade',
           what: 'Online store',
           stack: 'Magento 2, PHP 8.5, MariaDB, Valkey',
           period: 'Jun 2026 – now',
-          url: 'https://europanda.knightx.com',
           demo: true,
           body: 'Upgraded the store from Magento 2.4.8 to 2.4.9 and PHP 8.3 to 8.5, with new MariaDB and Valkey versions and security hardening. Customized the Monri payment module so cancelled payments return store credit and coupons, and improved Lighthouse scores.',
         },
         {
-          name: 'Formis',
+          name: 'Croatian B2C store',
+          key: 'b2c-store',
           what: 'Croatian online store',
           stack: 'Magento 2, PHP, Knockout.js, LESS',
           period: 'Feb – Jul 2026',
-          url: 'https://formis.knightx.com',
           demo: true,
+          tags: ['WCAG', 'Payment gateways'],
           body: 'Built 25+ custom modules, including a one-step checkout, R1 business invoice fields, delivery options, grouped product filters, social login and a module that shows the lowest price from the last 30 days, as EU law requires. Set up and customized the Monri and WSPay payment modules, fixed WCAG accessibility issues and upgraded the store to Magento 2.4.8.',
         },
         {
           name: 'Sheeel',
-          what: 'Daily-deals marketplace in Kuwait',
+          what: 'E-commerce platform in Kuwait, ~100k daily users',
           stack: 'Magento 2, PHP, MySQL, REST APIs',
           period: 'Apr 2023 – Jan 2026',
           url: 'https://sheeel.com',
-          body: 'My longest project. Set up, customized and maintained the TAP, MyFatoorah and Deema payment modules, built bundle-offer reports with CSV and Excel export, store credit, abandoned-cart and mobile API features, and patched the store against SessionReaper (CVE-2025-54236).',
+          tags: ['Payment gateways'],
+          body: 'My longest project. I was one of the core developers on the from-scratch rebuild of the platform on Magento 2 and the move to it, which helped grow monthly revenue by almost 90%. Integrated the TAP, MyFatoorah and Deema payments, built store credit, abandoned-cart recovery, REST APIs for the mobile apps and bundle-offer reports with CSV and Excel export, and patched the store against SessionReaper (CVE-2025-54236).',
         },
       ],
     },
@@ -192,7 +199,7 @@ export const copy: Record<
     experience: {
       heading: 'Experience',
       jobs: [
-        { id: 'job-knightx', period: 'Apr 2023 – now', role: 'Full stack developer', place: 'Knightx', note: 'Magento 2 stores and Next.js apps for clients. I also review code and mentor computer engineering students from FERIT during their internships.' },
+        { id: 'job-knightx', period: 'Apr 2023 – now', role: 'Full stack developer', place: 'Knightx', note: 'E-commerce platforms and SaaS products for clients in Croatia and Kuwait: Magento 2 in PHP, plus Next.js, Node.js and Python. I also review code and mentor computer engineering students from FERIT during their internships.' },
         { period: 'Jun 2022 – Apr 2023', role: 'Frontend developer', place: 'Knightx', note: 'Magento 2 themes in Knockout.js, jQuery and LESS.' },
         { period: 'Oct – Dec 2021', role: 'Frontend developer intern', place: 'Factory.dev', note: 'Two React projects: a multi-page site and a large image slider.' },
         { id: 'job-gradnja', period: '2012 – 2022', role: 'Construction worker', place: 'P.D. Gradnja', note: 'Building houses with my family’s construction company, alongside school and university.' },
@@ -209,12 +216,14 @@ export const copy: Record<
       usedIn: 'Used in',
       clear: 'Show all',
       groups: [
-        { name: 'Backend', items: 'PHP, Magento 2 / Adobe Commerce, Node.js, Express, Python, REST APIs' },
-        { name: 'Frontend', items: 'JavaScript, TypeScript, React, Next.js, Astro, Knockout.js, jQuery, HTML, CSS, LESS, Tailwind' },
+        { name: 'Backend', items: 'PHP, Magento 2 / Adobe Commerce, Node.js, Express, Python, REST APIs, Composer, RabbitMQ' },
+        { name: 'Frontend', items: 'JavaScript, TypeScript, React, Next.js, Astro, Tailwind, Knockout.js, jQuery, HTML, CSS, LESS' },
         { name: 'Data', items: 'MySQL, MariaDB, PostgreSQL, Redis, Valkey, OpenSearch' },
-        { name: 'Ops', items: 'Git, Docker, Composer, Linux, RabbitMQ' },
-        { name: 'CMS', items: 'WordPress, WooCommerce' },
+        { name: 'Ops', items: 'Docker, Linux, Git, CI/CD' },
+        { name: 'AI', items: 'Claude Code, MCP, ChatGPT, Claude, GitHub Copilot, JetBrains AI' },
+        { name: 'Other', items: 'Payment gateways, WCAG, Technical SEO, WordPress, WooCommerce' },
       ],
+      ai: 'I use Claude Code every day for feature work, refactoring, debugging, tests and a first code review, with MCP servers, custom skills and subagents. Every AI-generated change goes through my own review and testing before it ships.',
       languages: 'Croatian is my first language. I work in English every day.',
     },
     about: {
@@ -252,13 +261,13 @@ export const copy: Record<
     htmlLang: 'hr',
     title: 'Danijel Dražetić, full stack developer',
     description:
-      'Full stack developer iz Hrvatske. Izrađujem i održavam Magento 2 web trgovine u PHP-u, a web aplikacije razvijam u Next.js-u, Reactu i Node.js-u.',
+      'Full stack developer iz Hrvatske s više od 4 godine iskustva. Izrađujem e-commerce platforme u PHP-u i Magentu 2 te SaaS proizvode u Reactu, Next.js-u i Node.js-u.',
     nav: { work: 'Projekti', experience: 'Iskustvo', about: 'O meni', contact: 'Kontakt', switchLabel: 'English', switchTo: 'EN', switchHref: '/', theme: 'Tamni način' },
     skip: 'Preskoči na sadržaj',
     hero: {
       role: 'Full stack developer',
-      lead: 'Izrađujem i održavam Magento 2 web trgovine u PHP-u, a web aplikacije razvijam u Next.js-u, Reactu i Node.js-u.',
-      sub: 'Četiri godine u Knightxu. Prije toga deset godina gradio sam kuće u obiteljskoj građevinskoj tvrtki, uz školu i fakultet. Živim u Brodskom Drenovcu i otvoren sam za nove poslove.',
+      lead: 'Izrađujem e-commerce platforme u PHP-u i Magentu 2 te SaaS proizvode u Reactu, Next.js-u i Node.js-u.',
+      sub: 'Četiri godine u Knightxu, gdje sam bio jedan od ključnih developera na izradi nove platforme za kuvajtsku web trgovinu s oko 100.000 korisnika dnevno. Prije toga deset godina gradio sam kuće u obiteljskoj građevinskoj tvrtki, uz školu i fakultet. Živim u Brodskom Drenovcu i otvoren sam za nove poslove.',
       email: 'Pošalji mail',
       cv: 'Preuzmi CV',
     },
@@ -268,11 +277,13 @@ export const copy: Record<
       place: 'Brodski Drenovac, Hrvatska',
       date: 'Datum',
       lines: [
-        { item: 'Magento 2 trgovine', value: '4+ god.', to: ['p-europanda', 'p-formis', 'p-sheeel'] },
-        { item: 'PHP', value: '4+ god.', to: ['p-europanda', 'p-formis', 'p-sheeel'] },
-        { item: 'Vlastiti moduli, 1 trgovina', value: '25+', to: ['p-formis'] },
-        { item: 'Next.js i React aplikacije', value: 'da', to: ['p-oazi', 'p-priceron', 'p-p-d-gradnja'] },
-        { item: 'WordPress, WooCommerce', value: 'da', to: ['skills'] },
+        { item: 'Magento 2 i PHP', value: '4+ god.', to: ['p-magento-upgrade', 'p-b2c-store', 'p-sheeel'] },
+        { item: 'Korisnika dnevno, nova platf.', value: '~100k', to: ['p-sheeel'] },
+        { item: 'Rast prihoda nakon migracije', value: '~90%', to: ['p-sheeel'] },
+        { item: 'Vlastiti moduli, 1 trgovina', value: '25+', to: ['p-b2c-store'] },
+        { item: 'Integrirani sustavi plaćanja', value: '5', to: ['p-sheeel', 'p-b2c-store'] },
+        { item: 'Next.js i React aplikacije', value: 'da', to: ['p-car-insurance', 'p-priceron', 'p-p-d-gradnja'] },
+        { item: 'AI alati za razvoj', value: 'svaki dan', to: ['skills'] },
         { item: 'Code review i mentoriranje', value: 'da', to: ['job-knightx'] },
         { item: 'Obiteljska gradnja kuća', value: '10 god.', to: ['job-gradnja'] },
         { item: 'Mag. ing. računarstva', value: 'FERIT', to: ['edu-master'] },
@@ -287,7 +298,7 @@ export const copy: Record<
     },
     work: {
       heading: 'Odabrani projekti',
-      intro: 'Projekti za klijente iz Knightxa, od najnovijeg.',
+      intro: 'Projekti za klijente iz Knightxa, od najnovijeg. Projekti koji još nisu objavljeni prikazani su bez imena.',
       visit: 'Posjeti',
       demo: 'Pogledaj demo na',
       prelaunch: 'Uskoro',
@@ -295,13 +306,13 @@ export const copy: Record<
       noShot: 'Slika stiže s lansiranjem',
       projects: [
         {
-          name: 'Oazi',
+          name: 'Platforma za osiguranje vozila',
+          key: 'car-insurance',
           what: 'Online osiguranje vozila',
           stack: 'Next.js, Node.js, Express, PostgreSQL',
           period: 'lis 2026. – danas',
-          url: 'https://oazi.knightx.com',
           demo: true,
-          tags: ['React'],
+          tags: ['React', 'CI/CD'],
           body: 'Prebacio frontend s Reacta i Vitea na Next.js App Router s višejezičnim rutama i SEO-om. Na backendu radim na izračunu ponude i kupnji, korisničkim računima, backofficeu i pozadinskim poslovima, uz automatizirane testove i CI.',
         },
         {
@@ -313,30 +324,32 @@ export const copy: Record<
           body: 'Izradio funkcionalnosti nadzorne ploče poput tržišnih uvida, prijedloga cijena s izvozom u CSV i Excel, probnog razdoblja i tamnog načina rada te pripadajući Python API. Izradio i dvojezičnu marketinšku stranicu s blogom.',
         },
         {
-          name: 'Europanda',
+          name: 'Nadogradnja Magento trgovine',
+          key: 'magento-upgrade',
           what: 'Web trgovina',
           stack: 'Magento 2, PHP 8.5, MariaDB, Valkey',
           period: 'lip 2026. – danas',
-          url: 'https://europanda.knightx.com',
           demo: true,
           body: 'Nadogradio trgovinu s Magento 2.4.8 na 2.4.9 i s PHP-a 8.3 na 8.5, uz nove verzije MariaDB-a i Valkeyja te sigurnosno ojačavanje. Prilagodio Monri modul plaćanja da se kod otkazanih plaćanja vraćaju store credit i kuponi te poboljšao Lighthouse rezultate.',
         },
         {
-          name: 'Formis',
+          name: 'Hrvatska B2C web trgovina',
+          key: 'b2c-store',
           what: 'Hrvatska web trgovina',
           stack: 'Magento 2, PHP, Knockout.js, LESS',
           period: 'velj – srp 2026.',
-          url: 'https://formis.knightx.com',
           demo: true,
+          tags: ['WCAG', 'Sustavi plaćanja'],
           body: 'Izradio 25+ vlastitih modula, uključujući one-step checkout, polja za R1 račune, opcije dostave, grupirane filtere proizvoda, prijavu putem društvenih mreža i modul koji prikazuje najnižu cijenu u zadnjih 30 dana, kako traži EU zakon. Postavio i prilagodio Monri i WSPay module plaćanja, ispravio WCAG probleme pristupačnosti i nadogradio trgovinu na Magento 2.4.8.',
         },
         {
           name: 'Sheeel',
-          what: 'Platforma dnevnih ponuda u Kuvajtu',
+          what: 'E-commerce platforma u Kuvajtu, ~100k korisnika dnevno',
           stack: 'Magento 2, PHP, MySQL, REST API',
           period: 'tra 2023. – sij 2026.',
           url: 'https://sheeel.com',
-          body: 'Moj najduži projekt. Postavio, prilagodio i održavao TAP, MyFatoorah i Deema module plaćanja, izradio izvještaje o bundle ponudama s izvozom u CSV i Excel, store credit, napuštene košarice i mobilni API te zaštitio trgovinu od SessionReapera (CVE-2025-54236).',
+          tags: ['Sustavi plaćanja'],
+          body: 'Moj najduži projekt. Bio sam jedan od ključnih developera na izradi nove platforme od nule na Magentu 2 i migraciji na nju, što je pridonijelo rastu mjesečnog prihoda od gotovo 90%. Integrirao TAP, MyFatoorah i Deema plaćanja, izradio store credit, povrat napuštenih košarica, REST API za mobilne aplikacije i izvještaje o bundle ponudama s izvozom u CSV i Excel te zaštitio trgovinu od SessionReapera (CVE-2025-54236).',
         },
       ],
     },
@@ -357,7 +370,7 @@ export const copy: Record<
     experience: {
       heading: 'Iskustvo',
       jobs: [
-        { id: 'job-knightx', period: 'tra 2023. – danas', role: 'Full stack developer', place: 'Knightx', note: 'Magento 2 trgovine i Next.js aplikacije za klijente. Radim i pregled koda te mentoriram studente računarstva s FERIT-a tijekom njihove prakse.' },
+        { id: 'job-knightx', period: 'tra 2023. – danas', role: 'Full stack developer', place: 'Knightx', note: 'E-commerce platforme i SaaS proizvodi za klijente u Hrvatskoj i Kuvajtu: Magento 2 u PHP-u te Next.js, Node.js i Python. Radim i pregled koda te mentoriram studente računarstva s FERIT-a tijekom njihove prakse.' },
         { period: 'lip 2022. – tra 2023.', role: 'Frontend developer', place: 'Knightx', note: 'Magento 2 teme u Knockout.js-u, jQueryju i LESS-u.' },
         { period: 'lis – pro 2021.', role: 'Frontend developer, praksa', place: 'Factory.dev', note: 'Dva projekta u Reactu: višestranična stranica i veliki klizač slika.' },
         { id: 'job-gradnja', period: '2012. – 2022.', role: 'Građevinski radnik', place: 'P.D. Gradnja', note: 'Gradnja kuća u obiteljskoj građevinskoj tvrtki, uz školu i fakultet.' },
@@ -374,12 +387,14 @@ export const copy: Record<
       usedIn: 'Korišteno u',
       clear: 'Prikaži sve',
       groups: [
-        { name: 'Backend', items: 'PHP, Magento 2 / Adobe Commerce, Node.js, Express, Python, REST API' },
-        { name: 'Frontend', items: 'JavaScript, TypeScript, React, Next.js, Astro, Knockout.js, jQuery, HTML, CSS, LESS, Tailwind' },
+        { name: 'Backend', items: 'PHP, Magento 2 / Adobe Commerce, Node.js, Express, Python, REST API, Composer, RabbitMQ' },
+        { name: 'Frontend', items: 'JavaScript, TypeScript, React, Next.js, Astro, Tailwind, Knockout.js, jQuery, HTML, CSS, LESS' },
         { name: 'Podaci', items: 'MySQL, MariaDB, PostgreSQL, Redis, Valkey, OpenSearch' },
-        { name: 'Ops', items: 'Git, Docker, Composer, Linux, RabbitMQ' },
-        { name: 'CMS', items: 'WordPress, WooCommerce' },
+        { name: 'Ops', items: 'Docker, Linux, Git, CI/CD' },
+        { name: 'AI', items: 'Claude Code, MCP, ChatGPT, Claude, GitHub Copilot, JetBrains AI' },
+        { name: 'Ostalo', items: 'Sustavi plaćanja, WCAG, Tehnički SEO, WordPress, WooCommerce' },
       ],
+      ai: 'Claude Code koristim svaki dan za nove funkcionalnosti, refaktoriranje, debugiranje, testove i prvi pregled koda, uz MCP servere, vlastite skillove i subagente. Svaku promjenu koju generira AI sam pregledam i testiram prije nego što ode u produkciju.',
       languages: 'Hrvatski mi je materinski jezik, a na engleskom radim svaki dan.',
     },
     about: {

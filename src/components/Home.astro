@@ -32,7 +32,8 @@ const skillKey = (raw: string) =>
     .trim();
 
 const toProject = (p: (typeof t.work.projects)[number]) => {
-  const s = slug(p.name);
+  // `key` keeps the anchor id and screenshot file when the shown name is generic.
+  const s = p.key ?? slug(p.name);
   const tags = [...p.stack.split(', '), ...(p.tags ?? [])].map(skillKey);
   // A screenshot shows once public/shots/<slug>-640.webp exists.
   const shot = publicFile(`/shots/${s}-640.webp`) ? s : undefined;
@@ -122,7 +123,10 @@ const skillData = {
           </div>
           <ul class="projects" data-projects>
             {
-              g.projects.map((p) => (
+              g.projects.map((p) => {
+                // Projects without a public link show the screenshot without linking it.
+                const Shot = p.url ? 'a' : 'div';
+                return (
                 <li class="project" id={p.id} data-reveal>
                   <div class="p-meta">
                     <p class="p-period">{p.period}</p>
@@ -132,21 +136,30 @@ const skillData = {
                     <h3 class="p-name">{p.name}</h3>
                     <p>{p.body}</p>
                     <p class="p-stack">{p.stack}</p>
-                    {p.url && (
+                    {(p.url || p.demo) && (
                       <p class="p-link-row">
-                        <a class="p-link" href={p.url} target="_blank" rel="noopener">
-                          <Roll text={`${p.demo ? t.work.demo : t.work.visit} ${host(p.url)}`} />
-                          <span class="visually-hidden"> {t.a11y.newTab}</span>
-                        </a>
+                        {p.url && (
+                          <a class="p-link" href={p.url} target="_blank" rel="noopener">
+                            <Roll text={`${p.demo ? t.work.demo : t.work.visit} ${host(p.url)}`} />
+                            <span class="visually-hidden"> {t.a11y.newTab}</span>
+                          </a>
+                        )}
                         {p.demo && <span class="tag-stamp">{t.work.prelaunch}</span>}
                       </p>
                     )}
                   </div>
-                  {p.url && (
-                    <a class="shot" href={p.url} target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+                  {(p.url || p.shot) && (
+                    <Shot
+                      class="shot"
+                      href={p.url}
+                      target={p.url ? '_blank' : undefined}
+                      rel={p.url ? 'noopener' : undefined}
+                      tabindex={p.url ? '-1' : undefined}
+                      aria-hidden="true"
+                    >
                       <span class="bar">
                         <span class="dots" />
-                        <span class="addr">{host(p.url)}</span>
+                        {p.url && <span class="addr">{host(p.url)}</span>}
                       </span>
                       {p.shot ? (
                         <img
@@ -165,10 +178,11 @@ const skillData = {
                           <span class="ph-note">{t.work.noShot}</span>
                         </span>
                       )}
-                    </a>
+                    </Shot>
                   )}
                 </li>
-              ))
+                );
+              })
             }
           </ul>
         </section>
@@ -242,6 +256,7 @@ const skillData = {
           }
         </dl>
         <p class="skill-result" aria-live="polite" data-skill-result></p>
+        <p class="muted langs">{t.skills.ai}</p>
         <p class="muted langs">{t.skills.languages}</p>
       </div>
     </section>
